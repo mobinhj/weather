@@ -1,190 +1,208 @@
 package com.example.weather.Fragments
 
 import android.annotation.SuppressLint
-import android.app.AlertDialog
 import android.content.Context
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.util.Log
-import android.view.*
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.LinearLayout
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.example.weather.Json.DailyForecasts.DayForecasts.DayForecasts
-import com.example.weather.Json.DailyForecasts.Forecast_7days.Forecast
-import com.example.weather.Json.DailyForecasts.Forecast_7days.WeatherModel
-import com.example.weather.R
-import com.example.weather.Retrofit.IHereApi
-import com.example.weather.Retrofit.IHereApiDay
-import com.example.weather.MyListAdapter
 import com.example.weather.Database.CitiesDBHelper
 import com.example.weather.Database.CityModel
-import com.squareup.picasso.Picasso
-import kotlinx.android.synthetic.main.fragment_city_weather.*
-import kotlinx.android.synthetic.main.fragment_city_weather.recycler_view
+import com.example.weather.MyListAdapter
+import com.example.weather.R
+import com.example.weather.Retrofit.DailyForecastItem
+import com.example.weather.Retrofit.GeocodingResponse
+import com.example.weather.Retrofit.OpenMeteoServices
+import com.example.weather.Retrofit.WeatherResponse
+import com.example.weather.Retrofit.weatherDescription
+import com.example.weather.Retrofit.weatherIconResId
+import com.example.weather.databinding.FragmentCityWeatherBinding
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
-import java.util.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-
-/**
- * A simple [Fragment] subclass.
- */
 class CityWeatherFragment : Fragment() {
+    private var _binding: FragmentCityWeatherBinding? = null
+    private val binding get() = _binding!!
     private lateinit var citiesDBHelper: CitiesDBHelper
-    private val baseUrl = "https://weather.api.here.com/weather/1.0/"
+
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
+        inflater: LayoutInflater,
+        container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        citiesDBHelper = this.activity?.let { CitiesDBHelper(it) }!!
-        return inflater.inflate(R.layout.fragment_city_weather, container, false)
+    ): View {
+        citiesDBHelper = CitiesDBHelper(requireContext())
+        _binding = FragmentCityWeatherBinding.inflate(inflater, container, false)
+        return binding.root
     }
-    @SuppressLint("SetTextI18n")
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        super.onActivityCreated(savedInstanceState)
-        val product1 = "forecast_7days_simple"
-        val appId = "NGkPDa4koRes4s9mNW0s"
-        val appCode = "xdjT6t-y6emD9tugkEW_7w"
-        val product = "observation"
-        val apiKey = "1r2mYo9MtRCoYu68HWa0R0Kru4axR2YwZSQATuPxx1U"
-        val oneObservation = true
 
-        fun AppCompatActivity.hideKeyboard() {
-            val view = this.currentFocus
-            if (view != null) {
-                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                imm.hideSoftInputFromWindow(view.windowToken, 0)
-            }
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
-        }
-        fun Fragment.hideKeyboard() {
-            val activity = this.activity
-            if (activity is AppCompatActivity) {
-                activity.hideKeyboard()
-            }
-        }
-        cityEditText.setOnEditorActionListener { v, actionId, event ->
-            update_at.text = Date().toString()
-            val name =  cityEditText.text
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        binding.recyclerView.layoutManager =
+            LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
+        binding.cityEditText.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
-                hideKeyboard()
-                if (name.isNotEmpty()) {
-                    val builder = AlertDialog.Builder(context)
-                    builder.setCancelable(false)
-                    builder.setView(R.layout.progress)
-                    val dialog: AlertDialog = builder.create()
-                    dialog.window?.setBackgroundDrawable( ColorDrawable(Color.TRANSPARENT))
-                    dialog.show()
-
-                    val retrofit = Retrofit.Builder()
-                        .baseUrl(baseUrl)
-                        .addConverterFactory(GsonConverterFactory.create())
-                        .build()
-                    val retrofitDay = Retrofit.Builder()
-                        .baseUrl(baseUrl)
-                        .addConverterFactory(GsonConverterFactory.create())
-                        .build()
-
-                    val hereApi = retrofit.create(IHereApi::class.java)
-                    val hereApiDay = retrofitDay.create(IHereApiDay::class.java)
-                    val callDay =
-                        hereApiDay.getWeatherDay(
-                            apiKey,
-                            appId,
-                            appCode,
-                            name,
-                            product,
-                            oneObservation
-                        )
-                    callDay.enqueue(object : Callback<DayForecasts> {
-                        override fun onFailure(call: Call<DayForecasts>, t: Throwable) {
-                            Log.e("console", t.message, t)
-                        }
-
-                        @SuppressLint("SetTextI18n")
-                        override fun onResponse(
-                            call: Call<DayForecasts>,
-                            response: Response<DayForecasts>
-                        ) {
-                            val location= response.body()?.observations?.location?.get(0)
-                            val city   = location?.city
-                            val country= location?.country
-                            val observation = location?.observation?.get(0)
-                            val temp   = observation?.temperature?.toDouble()?.toInt().toString()
-                            val lat  = observation?.latitude
-                            val long = observation?.longitude
-                            val icon = observation?.iconLink.toString()
-                            val picasso= Picasso.get()
-                            val date = observation?.utcTime?.substring(0 ,10).toString()
-                            Log.i("console","date : $date")
-                            if (city != null) {
-                                latTextView.text  = "Lat: " + lat.toString()
-                                longTextView.text = "Long: "+ long.toString()
-                                tempView.text     = "$temp°C"
-                                address.text      = "$city,$country"
-                                picasso.load(icon).into(imageSeason)
-                                citiesDBHelper.insertCity(CityModel(city,date, temp, icon))
-                                dialog.dismiss()
-                            } else {
-                                dialog.dismiss()
-                                Toast.makeText(context, "City Not Found ", Toast.LENGTH_LONG).show()
-                                tempView.text = null
-                                address.text = null
-                               imageSeason.setImageResource(0)
-                                latTextView.text  = null
-                                longTextView.text = null
-                            }
-                        }
-                    })
-                    val call = hereApi.getWeather(apiKey, name, product1, appId, appCode)
-                    call.enqueue(object : Callback<WeatherModel?> {
-                        override fun onFailure(call: Call<WeatherModel?>, t: Throwable) {
-                        }
-                        @SuppressLint("WrongConstant")
-                        override fun onResponse(
-                            call: Call<WeatherModel?>,
-                            response: Response<WeatherModel?>
-                        ) {
-                            val forecasts =
-                                response.body()?.dailyForecasts?.forecastLocation?.forecast
-                            val list = mutableListOf<Forecast>()
-                            if (forecasts != null) {
-                                for (i in 0 until forecasts.count()) {
-                                    forecasts[i].let { it1 -> list.add(it1) }
-                                }
-                            }
-                            recycler_view.apply {
-                                    layoutManager =
-                                        LinearLayoutManager(context, LinearLayout.HORIZONTAL, false)
-                                        adapter = MyListAdapter(list)
-                                }
-                        }
-                    })
-                    cityEditText.text.clear()
-                } else
-                    Toast.makeText(this.activity, "Enter the city", Toast.LENGTH_LONG).show()
-                tempView.text = null
-                address.text = null
-                imageSeason.setImageResource(0)
-                latTextView.text  = null
-                longTextView.text = null
-                recycler_view.apply {
-                    layoutManager = LinearLayoutManager(context)
-                    adapter = MyListAdapter(listOf())
+                val cityName = binding.cityEditText.text.toString().trim()
+                if (cityName.isBlank()) {
+                    showError("Enter a city name")
+                } else {
+                    hideKeyboard()
+                    requestCityWeather(cityName)
                 }
+                true
+            } else {
+                false
             }
-            false
-        }
         }
     }
 
+    private fun requestCityWeather(cityName: String) {
+        binding.cityEditText.text.clear()
+        binding.updateAt.text = Date().toString()
+        binding.address.text = ""
+        binding.tempView.text = ""
+        binding.latTextView.text = ""
+        binding.longTextView.text = ""
+        binding.imageSeason.visibility = View.GONE
+        binding.recyclerView.adapter = MyListAdapter(emptyList())
+        binding.errorText.visibility = View.GONE
+        binding.loader.visibility = View.VISIBLE
 
+        OpenMeteoServices.geocoding.searchCity(cityName)
+            .enqueue(object : Callback<GeocodingResponse> {
+                override fun onFailure(call: Call<GeocodingResponse>, t: Throwable) {
+                    Log.e(TAG, "Geocoding request failed", t)
+                    showError("Could not look up the city: ${t.localizedMessage ?: "network error"}")
+                }
+
+                override fun onResponse(
+                    call: Call<GeocodingResponse>,
+                    response: Response<GeocodingResponse>
+                ) {
+                    if (!response.isSuccessful) {
+                        Log.e(TAG, "Geocoding request failed with HTTP ${response.code()}")
+                        showError("City lookup failed (HTTP ${response.code()})")
+                        return
+                    }
+                    val location = response.body()?.results?.firstOrNull()
+                    val latitude = location?.latitude
+                    val longitude = location?.longitude
+                    if (location == null || latitude == null || longitude == null) {
+                        showError("No matching city was found")
+                        return
+                    }
+                    requestWeather(
+                        latitude = latitude,
+                        longitude = longitude,
+                        displayName = listOfNotNull(location.name, location.country)
+                            .joinToString(", ")
+                    )
+                }
+            })
+    }
+
+    private fun requestWeather(latitude: Double, longitude: Double, displayName: String) {
+        OpenMeteoServices.weather.getWeather(latitude, longitude)
+            .enqueue(object : Callback<WeatherResponse> {
+                override fun onFailure(call: Call<WeatherResponse>, t: Throwable) {
+                    Log.e(TAG, "Forecast request failed", t)
+                    showError("Could not retrieve weather: ${t.localizedMessage ?: "network error"}")
+                }
+
+                @SuppressLint("SetTextI18n")
+                override fun onResponse(
+                    call: Call<WeatherResponse>,
+                    response: Response<WeatherResponse>
+                ) {
+                    if (!response.isSuccessful) {
+                        Log.e(TAG, "Forecast request failed with HTTP ${response.code()}")
+                        showError("Weather service failed (HTTP ${response.code()})")
+                        return
+                    }
+                    val weather = response.body()
+                    val current = weather?.current
+                    val temperature = current?.temperature
+                    val code = current?.weatherCode
+                    if (temperature == null || code == null) {
+                        Log.e(TAG, "Forecast response did not contain current conditions")
+                        showError("Weather data was unavailable for this city")
+                        return
+                    }
+
+                    val currentBinding = _binding ?: return
+                    currentBinding.loader.visibility = View.GONE
+                    currentBinding.errorText.visibility = View.GONE
+                    currentBinding.address.text =
+                        "$displayName · ${weatherDescription(code)}"
+                    currentBinding.tempView.text = "${temperature.toInt()}°C"
+                    currentBinding.latTextView.text = "Lat: $latitude"
+                    currentBinding.longTextView.text = "Long: $longitude"
+                    currentBinding.updateAt.text =
+                        "${current?.time ?: Date()} · ${getString(R.string.weather_attribution)}"
+
+                    val daily = weather.daily
+                    val dates = daily?.dates.orEmpty()
+                    val highs = daily?.maxTemperatures.orEmpty()
+                    val lows = daily?.minTemperatures.orEmpty()
+                    val codes = daily?.weatherCodes.orEmpty()
+                    val forecasts = (0 until minOf(dates.size, highs.size, lows.size, codes.size))
+                        .map { index ->
+                            DailyForecastItem(dates[index], highs[index], lows[index], codes[index])
+                        }
+                    currentBinding.recyclerView.apply {
+                        layoutManager =
+                            LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
+                        adapter = MyListAdapter(forecasts)
+                    }
+                    currentBinding.imageSeason.apply {
+                        setImageResource(weatherIconResId(code))
+                        contentDescription = weatherDescription(code)
+                        visibility = View.VISIBLE
+                    }
+                    citiesDBHelper.insertCity(
+                        CityModel(
+                            displayName,
+                            current?.time?.take(10)
+                                ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()),
+                            temperature.toString(),
+                            code.toString()
+                        )
+                    )
+                }
+            })
+    }
+
+    private fun showError(message: String) {
+        val currentBinding = _binding ?: return
+        currentBinding.loader.visibility = View.GONE
+        currentBinding.errorText.visibility = View.VISIBLE
+        currentBinding.errorText.text = message
+        if (isAdded) {
+            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun hideKeyboard() {
+        val focusedView = activity?.currentFocus ?: return
+        (activity?.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
+            ?.hideSoftInputFromWindow(focusedView.windowToken, 0)
+    }
+
+    override fun onDestroyView() {
+        _binding = null
+        super.onDestroyView()
+    }
+
+    companion object {
+        private const val TAG = "CityWeather"
+    }
+}

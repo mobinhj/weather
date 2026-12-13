@@ -4,13 +4,11 @@ import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.weather.Database.CityModel
 import com.example.weather.R
-import com.squareup.picasso.Picasso
-import kotlinx.android.synthetic.main.layout_database_city.view.*
+import com.example.weather.Retrofit.weatherDescription
 
 class CityAdapter( private var exampleList : List<CityModel>):
     RecyclerView.Adapter<CityAdapter.ExampleViewHolder>() {
@@ -25,13 +23,14 @@ class CityAdapter( private var exampleList : List<CityModel>):
         holder.city.text = currentItem.city
         holder.tempDate.text = currentItem.date.substring(0 , 10)
         holder.tempDay.text = currentItem.temp.toDouble().toInt().toString() + "°C"
-        Picasso.get().load(currentItem.icon).into(holder.imageView)
+        holder.weather.text =
+            currentItem.icon.toIntOrNull()?.let(::weatherDescription).orEmpty()
     }
     override fun getItemCount() = exampleList.size
     class ExampleViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView){
-        val city : TextView = itemView.city
-        val tempDay: TextView = itemView.tempDay
-        val tempDate : TextView = itemView.date
-        val imageView : ImageView = itemView.imageDay
+        val city: TextView = itemView.findViewById(R.id.city)
+        val tempDay: TextView = itemView.findViewById(R.id.tempDay)
+        val tempDate: TextView = itemView.findViewById(R.id.date)
+        val weather: TextView = itemView.findViewById(R.id.weatherDescription)
     }
 }

@@ -11,35 +11,41 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.weather.Database.Adapter.CityAdapter
 import com.example.weather.Database.CitiesDBHelper
 import com.example.weather.Database.CityModel
-import com.example.weather.R
-import kotlinx.android.synthetic.main.fragment_history.*
+import com.example.weather.databinding.FragmentHistoryBinding
 
-
-class HistoryFragment :Fragment() {
+class HistoryFragment : Fragment() {
+    private var _binding: FragmentHistoryBinding? = null
+    private val binding get() = _binding!!
     private lateinit var citiesDBHelper: CitiesDBHelper
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        citiesDBHelper = this.activity?.let { CitiesDBHelper(it) }!!
-        return inflater.inflate(R.layout.fragment_history, container, false)
+    ): View {
+        citiesDBHelper = CitiesDBHelper(requireContext())
+        _binding = FragmentHistoryBinding.inflate(inflater, container, false)
+        return binding.root
     }
-    @SuppressLint("SetTextI18n", "WrongConstant")
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        super.onActivityCreated(savedInstanceState)
+
+    @SuppressLint("SetTextI18n")
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
         val cities = citiesDBHelper.readAllCities()
         val list = mutableListOf<CityModel>()
-        for (i in 0 until cities.count()) {
-            cities[i].let { it1 -> list.add(it1) }
+        for (i in cities.indices) {
+            list.add(cities[i])
         }
-        recycler_view_database.apply {
-            layoutManager =
-            LinearLayoutManager(context,LinearLayoutManager.VERTICAL ,false)
-            layoutManager
+        binding.recyclerViewDatabase.apply {
+            layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
             adapter = CityAdapter(list)
         }
-        database.text = "Fetched ${cities.size} city"
-        database.setTextColor(Color.parseColor("#0aad3f"))
+        binding.database.text = "Fetched ${cities.size} city"
+        binding.database.setTextColor(Color.parseColor("#0aad3f"))
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 }

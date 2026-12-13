@@ -18,6 +18,14 @@
     <string name="default_map">Default</string>
     <string name="satellite">Satellite</string>
     <string name="terrain">Terrain</string>
+    <string name="map_attribution">© OpenStreetMap contributors https://www.openstreetmap.org/copyright</string>
+    <string name="selected_coordinates">Selected location (%1$.4f, %2$.4f)</string>
+    <string name="map_weather_hint">Tap or long-press anywhere on map for 14-day weather forecast</string>
+    <string name="weather_attribution">Weather data: Open-Meteo</string>
+    <string name="forecast_title">14-Day Weather Forecast</string>
+    <string name="forecast_failed">Failed to load forecast: %1$s</string>
+    <string name="close">Close</string>
+    <string name="temp_slash"> / </string>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="temp_day">tempDay</string>
     <string name="date">date</string>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">آب‌وهوا</string>
+    <string name="city">شهر</string>
+    <string name="title_activity_maps">نقشه</string>
+    <string name="loading">در حال بارگذاری…</string>
+    <string name="enter_the_city">نام شهر را وارد کنید</string>
+    <string name="map_attribution">© مشارکت‌کنندگان OpenStreetMap</string>
+    <string name="selected_coordinates">مکان انتخاب‌شده (%1$.4f، %2$.4f)</string>
+    <string name="map_weather_hint">روی نقشه لمس کنید یا نگه دارید تا پیش‌بینی هوا نمایش داده شود</string>
+    <string name="weather_attribution">داده‌های آب‌وهوا: Open-Meteo</string>
+    <string name="forecast_title">پیش‌بینی ۱۴ روزه</string>
+    <string name="forecast_failed">بارگذاری پیش‌بینی ناموفق بود: %1$s</string>
+    <string name="close">بستن</string>
+</resources>
+
